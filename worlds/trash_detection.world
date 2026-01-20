@@ -1,0 +1,370 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="trash_detection_world">
+    
+    <!-- Physics settings -->
+    <physics type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+    </physics>
+    
+    <!-- Lighting -->
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    
+    <!-- Ground plane -->
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+    
+    <!-- BUILDING - Large block structure -->
+    <model name="building">
+      <pose>-8 0 2.5 0 0 0</pose>
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>10 20 5</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>10 20 5</size></box>
+          </geometry>
+          <material>
+            <ambient>0.5 0.5 0.5 1</ambient>
+            <diffuse>0.7 0.7 0.7 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <!-- GRASS AREA - Green plane next to building -->
+    <model name="grass_area">
+      <pose>5 0 0.01 0 0 0</pose>
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>20 30 0.02</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>20 30 0.02</size></box>
+          </geometry>
+          <material>
+            <ambient>0.2 0.6 0.2 1</ambient>
+            <diffuse>0.3 0.7 0.3 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <!-- TRASH OBJECTS - Arranged in clusters at better distances for photography -->
+    
+    <!-- CLUSTER 1: Front left (x=2-3, y=0 to 1.5) - ~2-3m from center -->
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_1</name>
+      <pose>2.5 0.5 0.06 0 0 0</pose>
+    </include>
+    
+    <include>
+      <uri>model://beer</uri>
+      <name>beer_bottle_1</name>
+      <pose>2.8 1.0 0.12 0 0 0.5</pose>
+    </include>
+    
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_2</name>
+      <pose>2.2 0.2 0.06 0 0 1.2</pose>
+    </include>
+    
+    <include>
+      <uri>model://cricket_ball</uri>
+      <name>ball_trash_1</name>
+      <pose>2.6 1.3 0.04 0 0 0</pose>
+    </include>
+    
+    <model name="plastic_bag_1">
+      <pose>3.0 0.8 0.05 0 0 0.3</pose>
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.25 0.25 0.1</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.25 0.25 0.1</size></box>
+          </geometry>
+          <material>
+            <ambient>0.1 0.1 0.1 1</ambient>
+            <diffuse>0.15 0.15 0.15 1</diffuse>
+          </material>
+        </visual>
+        <inertial>
+          <mass>0.05</mass>
+        </inertial>
+      </link>
+    </model>
+    
+    <!-- CLUSTER 2: Front right (x=8-9, y=0 to 1.5) - ~3-4m from center -->
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_3</name>
+      <pose>8.5 0.5 0.06 0 0 0.8</pose>
+    </include>
+    
+    <include>
+      <uri>model://beer</uri>
+      <name>beer_bottle_2</name>
+      <pose>8.2 1.0 0.12 0 0 2.1</pose>
+    </include>
+    
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_4</name>
+      <pose>8.8 0.8 0.06 0 0 1.5</pose>
+    </include>
+    
+    <model name="cardboard_box_1">
+      <pose>8.0 0.3 0.15 0 0 0.5</pose>
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.3 0.2 0.25</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.3 0.2 0.25</size></box>
+          </geometry>
+          <material>
+            <ambient>0.6 0.5 0.3 1</ambient>
+            <diffuse>0.7 0.6 0.4 1</diffuse>
+          </material>
+        </visual>
+        <inertial>
+          <mass>0.1</mass>
+        </inertial>
+      </link>
+    </model>
+    
+    <include>
+      <uri>model://cricket_ball</uri>
+      <name>ball_trash_2</name>
+      <pose>8.6 1.3 0.04 0 0 0</pose>
+    </include>
+    
+    <!-- CLUSTER 3: Forward area (x=5-6, y=4 to 5.5) - ~4-5m from center -->
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_5</name>
+      <pose>5.0 4.5 0.06 0 0 1.8</pose>
+    </include>
+    
+    <include>
+      <uri>model://beer</uri>
+      <name>beer_bottle_3</name>
+      <pose>5.5 5.0 0.12 0 0 0.3</pose>
+    </include>
+    
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_6</name>
+      <pose>5.8 4.3 0.06 0 0 2.5</pose>
+    </include>
+    
+    <model name="plastic_bag_2">
+      <pose>5.3 5.3 0.05 0 0 1.2</pose>
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.3 0.2 0.08</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.3 0.2 0.08</size></box>
+          </geometry>
+          <material>
+            <ambient>0.2 0.2 0.2 1</ambient>
+            <diffuse>0.25 0.25 0.25 1</diffuse>
+          </material>
+        </visual>
+        <inertial>
+          <mass>0.05</mass>
+        </inertial>
+      </link>
+    </model>
+    
+    <!-- CLUSTER 4: Back area (x=4-5, y=-4 to -5.5) - ~4-5m from center -->
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_7</name>
+      <pose>4.5 -4.5 0.06 0 0 0.3</pose>
+    </include>
+    
+    <include>
+      <uri>model://beer</uri>
+      <name>beer_bottle_4</name>
+      <pose>5.0 -5.0 0.12 0 0 1.7</pose>
+    </include>
+    
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_8</name>
+      <pose>5.3 -4.3 0.06 0 0 2.0</pose>
+    </include>
+    
+    <model name="cardboard_box_2">
+      <pose>4.8 -4.8 0.15 0 0 1.8</pose>
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.25 0.25 0.2</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.25 0.25 0.2</size></box>
+          </geometry>
+          <material>
+            <ambient>0.65 0.55 0.35 1</ambient>
+            <diffuse>0.75 0.65 0.45 1</diffuse>
+          </material>
+        </visual>
+        <inertial>
+          <mass>0.08</mass>
+        </inertial>
+      </link>
+    </model>
+    
+    <!-- ADDITIONAL SCATTERED ITEMS for variety -->
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_9</name>
+      <pose>9.5 2.0 0.06 0 0 0.9</pose>
+    </include>
+    
+    <include>
+      <uri>model://beer</uri>
+      <name>beer_bottle_5</name>
+      <pose>1.5 2.0 0.12 0 0 2.3</pose>
+    </include>
+    
+    <include>
+      <uri>model://cricket_ball</uri>
+      <name>ball_trash_3</name>
+      <pose>7.5 -2.5 0.04 0 0 0</pose>
+    </include>
+    
+    <model name="plastic_bag_3">
+      <pose>3.0 -3.0 0.05 0 0 0.6</pose>
+      <static>false</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.28 0.28 0.09</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.28 0.28 0.09</size></box>
+          </geometry>
+          <material>
+            <ambient>0.15 0.15 0.15 1</ambient>
+            <diffuse>0.2 0.2 0.2 1</diffuse>
+          </material>
+        </visual>
+        <inertial>
+          <mass>0.05</mass>
+        </inertial>
+      </link>
+    </model>
+    
+    <include>
+      <uri>model://coke_can</uri>
+      <name>coke_can_10</name>
+      <pose>10 -1.5 0.06 0 0 1.4</pose>
+    </include>
+    
+    <!-- OBSTACLES - Human-sized blocks -->
+    
+    <!-- Person obstacle 1 -->
+    <model name="person_obstacle_1">
+      <pose>6 -5 0.85 0 0 0</pose>
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.5 0.3 1.7</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.5 0.3 1.7</size></box>
+          </geometry>
+          <material>
+            <ambient>0.8 0.6 0.5 1</ambient>
+            <diffuse>0.9 0.7 0.6 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <!-- Person obstacle 2 -->
+    <model name="person_obstacle_2">
+      <pose>10 2 0.85 0 0 1.5</pose>
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.5 0.3 1.7</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.5 0.3 1.7</size></box>
+          </geometry>
+          <material>
+            <ambient>0.6 0.5 0.7 1</ambient>
+            <diffuse>0.7 0.6 0.8 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+    <!-- Random box obstacle -->
+    <model name="box_obstacle">
+      <pose>8 5 0.3 0 0 0.5</pose>
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.6 0.6 0.6</size></box>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.6 0.6 0.6</size></box>
+          </geometry>
+          <material>
+            <ambient>0.6 0.4 0.2 1</ambient>
+            <diffuse>0.7 0.5 0.3 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    
+  </world>
+</sdf>

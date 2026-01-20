@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<launch>
+
+  <!-- Custom world with trash objects -->
+  <arg name="gazebo_world" default="/home/catkin_ws/src/my_summit_controller/worlds/trash_detection.world"/>
+  
+  <!-- Robot configuration -->
+  <arg name="default_xacro" default="summit_xl_tix_std.urdf.xacro"/>
+  <arg name="launch_arm_a" default="true"/>
+  <arg name="arm_manufacturer_a" default="trossen"/>
+  <arg name="arm_model_a" default="vx300s"/>
+  <arg name="launch_rviz" default="false"/>
+
+  <!-- Include the complete summit_xl launch with custom world -->
+  <include file="$(find summit_xl_sim_bringup)/launch/summit_xl_complete.launch">
+    <arg name="gazebo_world" value="$(arg gazebo_world)"/>
+    <arg name="default_xacro" value="$(arg default_xacro)"/>
+    <arg name="launch_arm_a" value="$(arg launch_arm_a)"/>
+    <arg name="arm_manufacturer_a" value="$(arg arm_manufacturer_a)"/>
+    <arg name="arm_model_a" value="$(arg arm_model_a)"/>
+    <arg name="launch_rviz" value="$(arg launch_rviz)"/>
+  </include>
+
+</launch>

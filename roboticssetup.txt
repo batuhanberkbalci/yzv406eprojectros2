@@ -1,0 +1,285 @@
+================================================================================
+                 SUMMIT XL ROBOT PROJECT - MASTER SETUP GUIDE
+================================================================================
+
+1. PREREQUISITES (WINDOWS)
+--------------------------------------------------------------------------------
+1. Install Docker Desktop.
+2. Install VcXsrv (XLaunch) for the 3D simulation window.
+   - Settings:
+     * Display settings: "Multiple windows"
+     * Display number: -1
+     * Client startup: "Start no client"
+     * Extra settings: CHECK "Disable access control" (Critical!)
+
+
+2. CREATE THE CONTAINER (POWERSHELL)
+--------------------------------------------------------------------------------
+Run this command in Windows PowerShell to create the virtual machine.
+(Note: Port 5000 is mapped for the website).
+
+docker run -it --name summitxl --gpus all -p 5000:5000 ^
+  -e DISPLAY=host.docker.internal:0.0 ^
+  -e NVIDIA_DRIVER_CAPABILITIES=all ^
+  -v /tmp/.X11-unix:/tmp/.X11-unix ^
+  -v ${HOME}/catkin_ws:/home/catkin_ws ^
+  osrf/ros:noetic-desktop-full
+
+* If you ever stop the container, resume it with: 
+  docker start -ai summitxl
+
+
+3. INSTALL SYSTEM DEPENDENCIES (INSIDE DOCKER)
+--------------------------------------------------------------------------------
+Run these commands inside the Docker terminal to install drivers.
+
+# A. Basic Tools
+apt-get update
+apt-get install -y python3-pip python3-vcstool git wget python3-catkin-tools python3-osrf-pycommon nano
+
+# B. Robot Controllers (Prevents simulation crash)
+apt-get install -y ros-noetic-ros-controllers ros-noetic-gazebo-ros-control \
+  ros-noetic-effort-controllers ros-noetic-joint-state-controller \
+  ros-noetic-position-controllers ros-noetic-velocity-controllers \
+  ros-noetic-twist-mux ros-noetic-amcl ros-noetic-move-base \
+  ros-noetic-teb-local-planner
+
+apt-get install -y ros-noetic-rqt-image-view
+# C. Python Libraries (Web & Vision)
+pip3 install flask flask-cors ultralytics opencv-python
+
+
+4. SETUP WORKSPACE & DOWNLOAD ROBOT CODE
+--------------------------------------------------------------------------------
+cd /home
+mkdir -p catkin_ws/src
+cd catkin_ws
+
+# Download Source Code
+vcs import --input https://raw.githubusercontent.com/RobotnikAutomation/summit_xl_sim/noetic-devel/repos/summit_xl_sim_devel.repos src
+
+# Install ROS Dependencies
+rosdep install --from-paths src --ignore-src --skip-keys="summit_xl_robot_control marker_mapping robotnik_locator robotnik_pose_filter robotnik_gazebo_elevator" -y -r
+
+# Build the Project
+catkin build
+source devel/setup.bash
+
+
+5. CREATE CUSTOM CONTROLLER PACKAGE
+--------------------------------------------------------------------------------
+cd /home/catkin_ws/src
+catkin_create_pkg my_summit_controller rospy std_msgs geometry_msgs sensor_msgs nav_msgs
+
+# Create Directory Structure (Corrected for CORS fix)
+cd my_summit_controller
+mkdir scripts
+cd scripts
+mkdir backend
+mkdir frontend
+mkdir -p backend/templates
+
+
+7. HOW TO LAUNCH EVERYTHING
+--------------------------------------------------------------------------------
+1. Rebuild Workspace:
+   cd /home/catkin_ws
+   catkin build
+   source devel/setup.bash
+
+2. Launch Simulation (Terminal 1):
+   roslaunch summit_xl_sim_bringup summit_xl_complete.launch default_xacro:=summit_xl_tix_std.urdf.xacro launch_arm_a:=true arm_manufacturer_a:=trossen arm_model_a:=vx300s launch_rviz:=false
+
+   ** TO LAUNCH WITH CUSTOM TRASH DETECTION ENVIRONMENT:
+   cd /home/catkin_ws
+   source devel/setup.bash
+   roslaunch my_summit_controller trash_world.launch
+
+3. Launch Web Server (Terminal 2):
+   source /home/catkin_ws/devel/setup.bash
+   python3 /home/catkin_ws/src/my_summit_controller/scripts/backend/main.py
+   
+   NOTE: To stop, press Ctrl+C (may need to press 2-3 times)
+   If unresponsive, press Ctrl+Z then run: kill %1
+
+4. Use:
+   Open Browser -> http://localhost:5000
+
+
+8. VIEW CAMERA FEEDS
+--------------------------------------------------------------------------------
+1. Source ROS Environment (if not already done):
+   source /opt/ros/noetic/setup.bash
+   source /home/catkin_ws/devel/setup.bash
+
+2. List Available Camera Topics:
+   rostopic list | grep image
+
+3. View Camera Feed (Terminal 3):
+   rosrun rqt_image_view rqt_image_view
+
+   In the GUI window, select a camera topic from the dropdown:
+   - /robot/robot_front_ptz_camera/image_raw (Top camera, 45° downward tilt)
+   - /robot/front_rgbd_camera/rgb/image_raw (Front RGBD camera, ground level)
+   - /robot/robot/wrist_rgbd_camera/rgb/image_raw (Arm-mounted camera)
+
+4. For Trash Detection:
+   - Use PTZ camera for bird's-eye ground view
+   - Use RGBD camera for close-range front view
+
+
+9. SAFE SHUTDOWN PROCEDURE
+--------------------------------------------------------------------------------
+To avoid zombie processes, shutdown in this order:
+
+1. Stop Python web server (Terminal 2):
+   Press Ctrl+C once, wait for "KeyboardInterrupt" or shutdown message
+
+2. Stop camera viewer (Terminal 3):
+   Press Ctrl+C once, or close the rqt_image_view window
+
+3. Stop Gazebo simulation (Terminal 1):
+   Press Ctrl+C once, wait for all nodes to shutdown (~5-10 seconds)
+   
+4. Verify all processes stopped:
+   ps aux | grep ros
+   ps aux | grep gazebo
+   ps aux | grep python3
+   
+   WHAT TO LOOK FOR:
+   - If only "grep --color=auto" lines appear = CLEAN (no processes running)
+   - If you see process with command names = ZOMBIE PROCESS (still running)
+
+5. If zombie processes remain, find PID and kill:
+   kill <PID_NUMBER>
+   
+   Or force kill all:
+   pkill -9 gzserver
+   pkill -9 gzclient
+   pkill -9 python3
+   rosnode cleanup
+
+
+10. CUSTOM TRASH DETECTION ENVIRONMENT
+--------------------------------------------------------------------------------
+A custom Gazebo world has been created at:
+/home/catkin_ws/src/my_summit_controller/worlds/trash_detection.world
+
+A custom launch file has been created at:
+/home/catkin_ws/src/my_summit_controller/launch/trash_world.launch
+
+Environment includes:
+- Large building (10x20x5m gray block)
+- Grass area (20x30m green surface) next to building
+- Scattered trash: bottles (blue, green, yellow), cans (red, silver, blue), trash bag
+- Obstacles: 2 human-sized blocks and 1 box for obstacle avoidance testing
+
+To launch with trash environment:
+   roslaunch my_summit_controller trash_world.launch
+
+To modify the environment:
+- Edit the .world file to add/remove trash or obstacles
+- Trash positions can be changed by modifying the <pose> tags (x y z roll pitch yaw)
+- Add more trash by copying existing model blocks and changing names/positions
+
+
+11. CAPTURING TRAINING IMAGES FOR YOLOV8
+--------------------------------------------------------------------------------
+A Python script has been created to capture images from both cameras for training.
+Location: /home/catkin_ws/src/my_summit_controller/scripts/capture_training_images.py
+
+SETUP:
+1. Install required packages (if not already installed):
+   apt-get install -y ros-noetic-cv-bridge python3-opencv
+
+2. Models will auto-download on first launch (takes 1-2 minutes)
+
+CAPTURE WORKFLOW:
+1. Terminal 1 - Launch simulation:
+   cd /home/catkin_ws
+   source devel/setup.bash
+   roslaunch my_summit_controller trash_world.launch
+
+2. Terminal 2 - Launch web controller:
+   source /home/catkin_ws/devel/setup.bash
+   python3 /home/catkin_ws/src/my_summit_controller/scripts/backend/main.py
+
+3. Terminal 3 - Run image capture script:
+   source /home/catkin_ws/devel/setup.bash
+   python3 /home/catkin_ws/src/my_summit_controller/scripts/capture_training_images.py
+
+4. Open browser: http://localhost:5000
+
+5. DATA COLLECTION STRATEGY:
+   The world has 25 trash objects in 4 clusters. Position robot at (x=5, y=0):
+   
+   For each cluster:
+   - Rotate to face cluster (use LEFT/RIGHT buttons)
+   - Press ENTER in Terminal 3 to capture
+   - Move FORWARD (closer)
+   - Press ENTER to capture
+   - Move FORWARD again (very close)
+   - Press ENTER to capture
+   - Move BACK to reset
+   - Rotate to next cluster
+   
+   Recommended: 100-200 image pairs (PTZ + RGBD cameras)
+   
+   Images save to: /home/catkin_ws/training_data/
+   - ptz_camera/ (bird's-eye view)
+   - rgbd_camera/ (front view)
+
+6. To stop capturing: Type 'q' and press ENTER in Terminal 3
+
+NEXT STEPS AFTER CAPTURE:
+- Label images using Roboflow (https://roboflow.com) or LabelImg
+- Classes: coke_can, beer_bottle, cricket_ball, cardboard_box, plastic_bag
+- Train YOLOv8 model on your labeled dataset
+- Deploy model for real-time trash detection
+
+
+12. REAL-TIME YOLOV8 DETECTION VIEWER
+--------------------------------------------------------------------------------
+A script to test object detection with base YOLOv8 or your custom trained model.
+Shows camera view with bounding boxes in a separate window.
+
+Location: /home/catkin_ws/src/my_summit_controller/scripts/yolov8_detection_viewer.py
+
+SETUP:
+1. Install YOLOv8 library:
+   pip3 install ultralytics
+
+2. First run will auto-download YOLOv8n base model (~6MB)
+
+USAGE:
+1. Terminal 1 - Launch simulation:
+   roslaunch my_summit_controller trash_world.launch
+
+2. Terminal 2 - Run detection viewer:
+   cd /home/catkin_ws
+   source devel/setup.bash
+   python3 src/my_summit_controller/scripts/yolov8_detection_viewer.py
+
+3. Terminal 3 - Control robot (optional):
+   python3 /home/catkin_ws/src/my_summit_controller/scripts/backend/main.py
+   Open browser: http://localhost:5000
+
+CONTROLS:
+- Press '1' - Switch to PTZ camera (bird's-eye view)
+- Press '2' - Switch to RGBD camera (front view)
+- Press 'p' - Pause/Resume detection
+- Press '+' - Increase confidence threshold
+- Press '-' - Decrease confidence threshold
+- Press 'q' - Quit
+
+BASE MODEL DETECTION:
+YOLOv8n (base) detects 80 COCO classes including:
+- bottle, cup, bowl (for trash bottles/cans)
+- person (for obstacle avoidance)
+- chair, couch, etc.
+
+SWITCH TO CUSTOM MODEL:
+After training your model, edit line 28 in yolov8_detection_viewer.py:
+   self.model = YOLO('yolov8n.pt')
+Change to:
+   self.model = YOLO('/path/to/your_trained_model.pt')

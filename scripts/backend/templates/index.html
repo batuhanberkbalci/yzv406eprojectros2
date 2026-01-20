@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Summit XL Controller</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background-color: #222; color: white; }
+        .pad { display: grid; grid-template-columns: 100px 100px 100px; gap: 10px; justify-content: center; margin-top: 50px; }
+        button { padding: 20px; font-size: 18px; cursor: pointer; background-color: #444; color: white; border: none; border-radius: 10px; }
+        button:active { background-color: #007bff; }
+        button.stop { background-color: #dc3545; }
+        .status { margin-top: 20px; color: #aaa; }
+    </style>
+</head>
+<body>
+
+    <h1>🎮 Robot Cockpit</h1>
+    
+    <div class="pad">
+        <div></div>
+        <button onmousedown="send(0.5, 0)" onmouseup="stop()">⬆️ W</button>
+        <div></div>
+
+        <button onmousedown="send(0, 1.0)" onmouseup="stop()">⬅️ A</button>
+        <button class="stop" onclick="stop()">⏹ STOP</button>
+        <button onmousedown="send(0, -1.0)" onmouseup="stop()">➡️ D</button>
+
+        <div></div>
+        <button onmousedown="send(-0.5, 0)" onmouseup="stop()">⬇️ S</button>
+        <div></div>
+    </div>
+
+    <p class="status">Use <b>W, A, S, D</b> keys to drive!</p>
+
+    <script>
+        // Send command to Python Backend
+        function send(x, z) {
+            fetch('/move', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({x: x, z: z})
+            });
+        }
+
+        // Send STOP command
+        function stop() {
+            send(0, 0);
+        }
+
+        // --- KEYBOARD CONTROLS ---
+        document.addEventListener('keydown', function(event) {
+            if (event.repeat) return; // Prevent spamming
+            switch(event.key.toLowerCase()) {
+                case 'w': send(0.5, 0); break;  // Forward
+                case 's': send(-0.5, 0); break; // Backward
+                case 'a': send(0, 1.0); break;  // Left
+                case 'd': send(0, -1.0); break; // Right
+                case ' ': stop(); break;        // Spacebar to Stop
+            }
+        });
+
+        document.addEventListener('keyup', function(event) {
+            // Stop when key is released
+            if (['w','a','s','d'].includes(event.key.toLowerCase())) {
+                stop();
+            }
+        });
+    </script>
+</body>
+</html>
