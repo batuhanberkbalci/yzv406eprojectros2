@@ -30,16 +30,18 @@ class YOLOv8DetectionViewer:
         # Model selection - Change here to try different models
         # Options: 'yolov8n.pt' (nano), 'yolov8s.pt' (small), 'yolov8m.pt' (medium),
         #          'yolov8l.pt' (large), 'yolov8x.pt' (xlarge)
-        model_name = 'yolov8x.pt'  # Change to 'yolov8x.pt' for biggest/most accurate
+        # Custom model: '/home/catkin_ws/src/my_summit_controller/best.pt'
+        model_name = '/home/catkin_ws/src/my_summit_controller/best.pt'  # Your trained model
         
-        # Load YOLOv8 model (use base model, can swap to custom later)
+        # Load YOLOv8 model
         print(f"Loading YOLOv8 model: {model_name}...")
         try:
-            # Try to load custom model first, fallback to base model
             self.model = YOLO(model_name)
             print(f"✓ Model loaded: {model_name}")
-            print("  Available models: yolov8n/s/m/l/x.pt (n=fastest, x=most accurate)")
-            print("  To use custom model: Change model_name to 'your_model.pt'")
+            if 'best.pt' in model_name:
+                print("  Using CUSTOM TRAINED MODEL for trash detection!")
+            else:
+                print("  Available models: yolov8n/s/m/l/x.pt (n=fastest, x=most accurate)")
         except Exception as e:
             print(f"Error loading model: {e}")
             return
