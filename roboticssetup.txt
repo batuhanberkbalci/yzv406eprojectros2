@@ -283,3 +283,193 @@ After training your model, edit line 28 in yolov8_detection_viewer.py:
    self.model = YOLO('yolov8n.pt')
 Change to:
    self.model = YOLO('/path/to/your_trained_model.pt')
+
+
+13. AUTOMATED TRASH PICKUP (PICK AND PLACE)
+--------------------------------------------------------------------------------
+A fully automated system that detects trash, picks it up, and delivers to dropoff zone.
+Location: /home/catkin_ws/src/my_summit_controller/scripts/automated_pickup.py
+
+WHAT IT DOES:
+- Searches for target objects (ball, coke can) using YOLOv8 custom model
+- Aligns with detected object using visual servoing
+- Approaches and picks up trash with gripper
+- Navigates to red dropoff zone (x=-2, y=-3)
+- Drops off trash and returns to ready state
+
+USAGE:
+1. Terminal 1 - Launch simulation with trash world and dropoff zone:
+   cd /home/catkin_ws
+   source devel/setup.bash
+   roslaunch my_summit_controller trash_world.launch
+
+2. Terminal 2 - Run automated pickup:
+   source /home/catkin_ws/devel/setup.bash
+   python3 /home/catkin_ws/src/my_summit_controller/scripts/automated_pickup.py
+
+The robot will automatically:
+- Rotate and search for target objects
+- Move toward detected trash
+- Lower arm and grip object
+- Carry to red dropoff zone
+- Release and return to home position
+
+TARGET CLASSES (from trained model):
+- 'ball' - Cricket balls
+- 'coke can' - Coke cans
+- Also available: 'beer can', 'black trash', 'cardboard'
+
+To change target objects, edit line 27 in automated_pickup.py:
+   self.target_classes = ['ball', 'coke can']
+
+STATES:
+1. SEARCHING - Rotates to scan for objects
+2. APPROACHING - Aligns and moves toward object
+3. PICKING - Lowers arm, grabs, and lifts
+4. CARRYING - Navigates to dropoff zone
+5. DROPPING - Releases object
+6. DONE - Mission complete
+
+TROUBLESHOOTING:
+- "Lost target object": Object moved out of view, returns to SEARCHING
+- Gripper misses object: Adjust arm positions in arm_to_pickup_position()
+- Navigation issues: Currently uses simple rotation + forward movement
+
+MANUAL GRIPPER CONTROL (for testing):
+   # Open gripper
+   rostopic pub -1 /robot/arm_gripper_controller/command std_msgs/Float64 "data: 0.037"
+   
+   # Close gripper
+   rostopic pub -1 /robot/arm_gripper_controller/command std_msgs/Float64 "data: 0.0"
+   
+   # Lower arm to ground
+   rostopic pub -1 /robot/arm_shoulder_controller/command std_msgs/Float64 "data: -0.6"
+
+
+14. AUTOMATED PICKUP WITH RGBD DEPTH SENSING (FINAL VERSION)
+--------------------------------------------------------------------------------
+Complete autonomous trash pickup system with RGBD depth sensing and visual servoing.
+Location: /home/balcib/catkin_ws/src/my_summit_controller/scripts/automated_pickup_rgbd.py
+
+KEY FEATURES:
+✓ RGBD camera with depth sensing for precise 3D object positioning
+✓ Object tracking - locks onto specific object and doesn't switch mid-approach
+✓ Trajectory controller for arm movements (not individual joint control)
+✓ Maximum arm extension for ground-level pickup
+✓ Visual servoing to cardboard box for dropoff (using YOLOv8 detection)
+✓ PTZ camera for better field of view when searching for dropoff location
+
+BEFORE RUNNING - TEST ARM CONTROLLERS:
+The arm uses trajectory controller, not individual position controllers.
+Test script available at: /home/catkin_ws/src/my_summit_controller/scripts/test_arm_working.py
+
+To verify arm is working:
+1. Terminal 1 - Launch simulation:
+   roslaunch my_summit_controller trash_world.launch
+
+2. Terminal 2 - Test arm with trajectory controller:
+   cd /home/catkin_ws
+   source devel/setup.bash
+   python3 src/my_summit_controller/scripts/test_arm_working.py
+
+Watch Gazebo - you should see:
+- Gripper opening and closing
+- Shoulder moving up/down (NOTE: positive = down, negative = up - inverted!)
+- Elbow extending forward and retracting
+- Pickup position sequence
+
+Diagnostic script to discover joint names:
+   python3 src/my_summit_controller/scripts/diagnose_arm.py
+
+ARM CONTROLLER DETAILS:
+- Controller topic: /robot/arm_controller/command (JointTrajectory)
+- Gripper topic: /robot/gripper_controller/command (JointTrajectory)
+- Joint names: robot_arm_waist_joint, robot_arm_shoulder_joint, 
+               robot_arm_elbow_joint, robot_arm_forearm_roll_joint,
+               robot_arm_wrist_angle_joint, robot_arm_wrist_rotate_joint
+- Gripper joint: robot_arm_left_finger_joint
+
+PICKUP POSITION (Maximum Ground Reach):
+[waist, shoulder, elbow, forearm_roll, wrist_angle, wrist_rotate]
+[0.0,   1.2,      0.8,   0.0,          -1.4,        0.0]
+- Shoulder 1.2 = maximum downward extension
+- Robot moves forward after lowering arm (arm can't reach directly below robot)
+
+HOW IT WORKS:
+1. SEARCHING: Rotates to scan for target objects (ball, coke can) using YOLOv8
+2. APPROACHING: 
+   - Locks onto specific object (tracks bbox to prevent switching)
+   - Uses depth sensor for precise distance (< 0.6m triggers pickup)
+   - Visual servoing to align (5cm lateral tolerance)
+3. PICKING:
+   - Opens gripper
+   - Lowers arm to pickup position (shoulder=1.2)
+   - Moves forward 3.5 seconds to position gripper
+   - Closes gripper
+   - Lifts to carry position
+4. CARRYING:
+   - Scans 360° for cardboard box using YOLOv8
+   - Visual servoing to approach cardboard
+   - Stops when cardboard fills 8% of image
+5. DROPPING:
+   - Lowers arm (shoulder=0.5)
+   - Opens gripper to release
+   - Returns arm to home position
+
+USAGE:
+1. Terminal 1 - Launch simulation:
+   roslaunch my_summit_controller trash_world.launch
+
+2. Terminal 2 - Run automated pickup:
+   cd /home/catkin_ws
+   source devel/setup.bash
+   python3 src/my_summit_controller/scripts/automated_pickup_rgbd.py
+
+TARGET CLASSES (edit line 27 to change):
+- 'ball' - Cricket balls
+- 'coke can' - Coke cans
+Available: 'ball', 'beer can', 'black trash', 'cardboard', 'coke can'
+
+DROPOFF LOCATION:
+- Detects 'cardboard' boxes using YOLOv8
+- Visual servoing to navigate to cardboard
+- Drops trash when close enough
+
+DEBUG OUTPUT:
+- "Found coke can at (0.15, -0.02, 1.23)m - LOCKED ON" - Target acquired
+- "Tracking SAME coke can: dist=0.85m, overlap=0.67" - Following locked target
+- "Object distance: 0.45m (need < 0.6m to pick)" - Distance check
+- "Scanning 360 degrees for cardboard..." - Searching for dropoff
+- "Found cardboard during scan! Conf: 0.82, Area: 5430" - Dropoff found
+- "Cardboard - Area: 8530, Ratio: 0.095" - Approaching dropoff
+
+CAMERA SETUP:
+- RGBD camera: Object detection + depth sensing
+  * RGB: /robot/front_rgbd_camera/rgb/image_raw
+  * Depth: /robot/front_rgbd_camera/depth/image_raw
+- PTZ camera: Red zone/wide area scanning (45° downward)
+  * /robot/robot_front_ptz_camera/image_raw
+
+TROUBLESHOOTING:
+- "Lost target object": Object tracking lost (bbox overlap < 30%)
+  * Solution: Approach more slowly, ensure good lighting
+- Arm doesn't move: Controllers not loaded
+  * Solution: Run test_arm_working.py to verify
+  * Check: rostopic list | grep arm_controller
+- Gripper misses object: Arm positioning needs adjustment
+  * Solution: Increase forward movement time in PICKING state
+  * Or adjust pickup position joint angles
+- Can't find cardboard: No cardboard in camera view
+  * Solution: Ensure cardboard boxes are in environment
+  * Lower detection confidence threshold (line 211)
+
+KNOWN LIMITATIONS:
+- Arm cannot reach directly below robot (must move forward first)
+- Visual servoing requires object to stay in camera view
+- Cardboard detection requires trained YOLOv8 model with 'cardboard' class
+
+CONFIGURATION OPTIONS:
+- Distance threshold: Line 397 (currently 0.6m)
+- Lateral alignment tolerance: Line 377 (currently 0.05m = 5cm)
+- Cardboard approach threshold: Line 479 (currently 8% of image)
+- Forward movement after lowering arm: Line 580 (currently 3.5 seconds at 0.1 m/s)
